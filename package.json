@@ -1,0 +1,20 @@
+{
+    "name": "sillytavern-prompt-monitor",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "description": "SillyTavern 提示词监视器：把每一轮真正发给模型的提示词留下来",
+    "author": "Ushio155",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Ushio155/SillyTavern-PromptMonitor.git"
+    },
+    "keywords": [
+        "sillytavern",
+        "sillytavern-extension",
+        "prompt",
+        "debugging",
+        "llm"
+    ]
+}

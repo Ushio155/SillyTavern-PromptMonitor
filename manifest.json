@@ -1,0 +1,12 @@
+{
+    "display_name": "提示词监视器",
+    "loading_order": 400,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "css": "prompt-monitor.css",
+    "author": "Ushio155",
+    "version": "0.1.0",
+    "minimum_client_version": "1.18.0",
+    "homePage": "https://github.com/Ushio155/SillyTavern-PromptMonitor"
+}
