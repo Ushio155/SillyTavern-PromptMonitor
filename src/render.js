@@ -229,7 +229,40 @@ function panel(tabId, active, inner) {
     return `<section class="pm-panel" data-panel="${tabId}" role="tabpanel"${hidden}>${inner}</section>`;
 }
 
-function renderBlocksPanel(record, active) {
+/* ------------------------------------------------------------------ */
+/* 构成排序                                                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 按 token 从大到小排；**同 token 保持原顺序**（稳定），空块（0 token）自然垫底。
+ * 返回新数组，不改记录里的 blocks。
+ */
+export function sortBlocksByTokens(blocks) {
+    const list = Array.isArray(blocks) ? blocks : [];
+    return list
+        .map((block, index) => ({ block, index, tokens: Number(block?.tokens) || 0 }))
+        .sort((left, right) => (left.tokens === right.tokens ? left.index - right.index : right.tokens - left.tokens))
+        .map(item => item.block);
+}
+
+function renderBlockRow(block) {
+    const label = blockLabel(block.identifier);
+    const known = label !== block.identifier;
+    const classes = ['pm-block'];
+    if (!known) classes.push('pm-block-unknown');
+    if (!block.chars) classes.push('pm-block-empty');
+    return `<details class="${classes.join(' ')}">
+        <summary>
+            <span class="pm-block-name">${escapeHtml(label)}</span>
+            ${known && block.identifier ? muted(block.identifier) : ''}
+            <span class="pm-role pm-role-${escapeHtml(block.role)}">${escapeHtml(roleLabel(block.role))}</span>
+            <span class="pm-block-count">${tokensText(block.tokens)} · ${formatNumber(block.chars)} 字</span>
+        </summary>
+        ${preBlock(block.text || '（空块）')}
+    </details>`;
+}
+
+function renderBlocksPanel(record, active, order = 'source') {
     if (record.kind === 'text') {
         const text = String(record.prompt?.text || '');
         const inner = `<div class="pm-hint">文本补全接口把整段提示词当字符串发出去，宿主不提供分块信息。下面就是完整 prompt（${formatNumber(countChars(text))} 字 / ${tokensText(record.prompt?.tokens || 0)}）。</div>
@@ -241,33 +274,22 @@ function renderBlocksPanel(record, active) {
     const blocks = Array.isArray(record.prompt?.blocks) ? record.prompt.blocks : [];
 
     if ((status === 'exact' || status === 'squashed') && blocks.length > 0) {
+        const sorted = order === 'tokens';
         const note = status === 'squashed'
             ? '<div class="pm-hint pm-hint-warn">本轮开启了「合并连续系统提示」：下面是构建期分块，发送前 ST 会把连续 system 块并成一条（内容不变）。</div>'
             : '<div class="pm-hint">来自宿主提示词管理器的分块，token 用 ST 自己的 tokenizer 计数。发送前 ST 还可能再改，见「对比」。</div>';
+        const sortHint = sorted
+            ? '<div class="pm-hint">已按 token 从大到小排序，同 token 保持原顺序，空块在最后。</div>'
+            : '';
 
-        const list = blocks
-            .map(block => {
-                const label = blockLabel(block.identifier);
-                const known = label !== block.identifier;
-                const classes = ['pm-block'];
-                if (!known) classes.push('pm-block-unknown');
-                if (!block.chars) classes.push('pm-block-empty');
-                return `<details class="${classes.join(' ')}">
-                    <summary>
-                        <span class="pm-block-name">${escapeHtml(label)}</span>
-                        ${known && block.identifier ? muted(block.identifier) : ''}
-                        <span class="pm-role pm-role-${escapeHtml(block.role)}">${escapeHtml(roleLabel(block.role))}</span>
-                        <span class="pm-block-count">${tokensText(block.tokens)} · ${formatNumber(block.chars)} 字</span>
-                    </summary>
-                    ${preBlock(block.text || '（空块）')}
-                </details>`;
-            })
-            .join('');
+        const list = (sorted ? sortBlocksByTokens(blocks) : blocks).map(renderBlockRow).join('');
 
-        const inner = `${note}
+        const inner = `${note}${sortHint}
             <div class="pm-tools">
                 <button type="button" class="pm-linkbtn" data-pm="expand-all">展开全部</button>
                 <button type="button" class="pm-linkbtn" data-pm="collapse-all">收起全部</button>
+                <button type="button" class="pm-linkbtn" data-pm="sort-tokens" aria-pressed="${sorted ? 'true' : 'false'}"
+                    title="找到最占 token 的块：按 token 从大到小排，空块在最后">${sorted ? '恢复原顺序' : '按 token 排序'}</button>
             </div>
             <div class="pm-blocks">${list}</div>`;
         return panel('blocks', active, inner);
@@ -424,13 +446,14 @@ function renderRawPanel(record, active) {
     return panel('raw', active, `<div class="pm-hint">完整记录（含请求体）。分享截图前先确认里面没有私人设定。</div>${preBlock(text, 'pm-pre-large pm-raw')}`);
 }
 
-/** 详情区主入口。 */
-export function renderDetail(record, { previous = null, tab = 'blocks' } = {}) {
+/** 详情区主入口。order 只影响「构成」里块的排列（source = 发送顺序，tokens = 按 token 降序）。 */
+export function renderDetail(record, { previous = null, tab = 'blocks', order = 'source' } = {}) {
     if (!record) return renderEmpty();
     const active = TABS.some(item => item.id === tab) ? tab : 'blocks';
+    const blockOrder = order === 'tokens' ? 'tokens' : 'source';
 
     const panels = [
-        renderBlocksPanel(record, active),
+        renderBlocksPanel(record, active, blockOrder),
         renderMessagesPanel(record, active),
         renderRequestPanel(record, active),
         renderWorldPanel(record, active),

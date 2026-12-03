@@ -42,7 +42,7 @@ import {
 } from './src/trace.js';
 import { renderList, renderDetail, renderEmpty } from './src/render.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 const PANEL_ID = 'pm_layer';
 const PENDING_TTL_MS = 30_000;
 const REPLY_TTL_MS = 180_000;
@@ -65,6 +65,8 @@ const state = {
     records: [],
     selectedId: null,
     tab: 'blocks',
+    /** 构成列表的排列：source（发送顺序）/ tokens（按 token 降序）；只在本会话生效，不落盘 */
+    blockOrder: 'source',
     paused: false,
     panelOpen: false,
     chatFilter: false,
@@ -817,7 +819,7 @@ function render() {
         state.selectedId = selected.id;
     }
     const previous = findPrevious(records, selected);
-    detail.innerHTML = renderDetail(selected, { previous, tab: state.tab });
+    detail.innerHTML = renderDetail(selected, { previous, tab: state.tab, order: state.blockOrder });
 }
 
 function ensurePanel() {
@@ -894,6 +896,11 @@ function ensurePanel() {
             return;
         }
         const action = event.target.closest?.('[data-pm]')?.dataset?.pm;
+        if (action === 'sort-tokens') {
+            state.blockOrder = state.blockOrder === 'tokens' ? 'source' : 'tokens';
+            render();
+            return;
+        }
         if (action === 'expand-all' || action === 'collapse-all') {
             const open = action === 'expand-all';
             document.querySelectorAll('#pm_detail .pm-blocks details, #pm_detail .pm-wi').forEach(node => {
@@ -1092,7 +1099,7 @@ function boot() {
             time: formatTime(record.at),
             typeLabel: typeLabel(record.genType),
         })),
-        state: () => ({ paused: state.paused, chatFilter: state.chatFilter, persist: !!settings.persist, maxRecords: settings.maxRecords }),
+        state: () => ({ paused: state.paused, chatFilter: state.chatFilter, blockOrder: state.blockOrder, persist: !!settings.persist, maxRecords: settings.maxRecords }),
         /** 最近事件流水：排查「这一轮为什么没记上 / 记了两条」 */
         debug: () => state.eventLog.map(entry => ({ ...entry })),
     });

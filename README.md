@@ -2,7 +2,7 @@
 
 > 把**每一轮真正发给模型的东西**留下来：提示词被拆成哪几块、真正 POST 出去的请求体、命中了哪些世界书条目、模型回了什么，以及「这一轮和上一轮差在哪」。
 
-**0.1.0-beta.1（第一版公开测试）** · `main` 分支即测试版 · 只在 **SillyTavern 1.18.0** 上实测过（桌面 1280×900 + 手机 390×844）。
+**0.1.1** · `main` 分支即测试版 · 只在 **SillyTavern 1.18.0** 上实测过（桌面 1280×900 + 手机 390×844）。新增「构成 → 按 token 排序」。
 
 ![桌面端：构成标签](screenshots/desktop-blocks.png)
 
@@ -75,7 +75,7 @@ https://github.com/Ushio155/SillyTavern-PromptMonitor
 
 | 标签 | 内容 | 数据来源 |
 |---|---|---|
-| **构成** | 提示词被拆成哪几块（主提示词 / 世界书 / 角色描述 / 对话历史 / 后置指令…），每块的 token、字数、正文 | 宿主提示词管理器 `promptManager` |
+| **构成** | 提示词被拆成哪几块（主提示词 / 世界书 / 角色描述 / 对话历史 / 后置指令…），每块的 token、字数、正文；可一键**按 token 从大到小排序** | 宿主提示词管理器 `promptManager` |
 | **消息** | 最终 role / name / 正文列表，逐条字数与 token | `CHAT_COMPLETION_PROMPT_READY` |
 | **请求体** | 真正 POST 到 `/api/backends/chat-completions/generate` 的 JSON 参数（模型、温度、max_tokens、工具…） | `CHAT_COMPLETION_SETTINGS_READY` 或 `ChatCompletionService.sendRequest`（旁路包装） |
 | **世界书** | 这一轮命中了哪几条条目：标题、关键词、常驻/位置、token、正文 | `WORLD_INFO_ACTIVATED` |
@@ -84,6 +84,8 @@ https://github.com/Ushio155/SillyTavern-PromptMonitor
 | **原始 JSON** | 完整记录，想自己 grep 就复制走 | — |
 
 关于「对比」：它回答的是两个最常见的问题 ——「发送前有没有别的东西改了我的消息？」和「这轮为什么少了一段？历史是不是被截断了 / 世界书是不是没命中？」。新增为绿色、删除为红色。
+
+关于「构成」的排序：块列表上方有「**按 token 排序**」，点一下把块按 token 从大到小重排（同 token 保持原顺序，空块垫底），再点回发送顺序。历史很长的会话里，143 个 `chatHistory-N` 块按原顺序翻很慢，排序后头几条就是最贵的；排序只在本次会话生效，不写进设置。
 
 ---
 
@@ -143,13 +145,13 @@ https://github.com/Ushio155/SillyTavern-PromptMonitor
 
 ## 验证
 
-0.1.0 的验收在 SillyTavern **1.18.0** 上完成：
+0.1.x 的验收在 SillyTavern **1.18.0** 上完成：
 
 | 层 | 内容 | 结果 |
 |---|---|---|
-| 离线 | 纯函数、渲染、静态契约、jsdom 集成 | **96/96** |
-| 真实宿主 | 无头 Edge 跑共享实验室，桌面 1280×900 + 手机 390×844，共 33 项断言 | **33/33** |
-| 反向验证 | 4 处修复退回后断言必须变红 | **4/4 符合预期** |
+| 离线 | 纯函数、渲染、静态契约、jsdom 集成 | **99/99** |
+| 真实宿主 | 无头 Edge 跑共享实验室，桌面 1280×900 + 手机 390×844，共 33 项断言 | **33/33**（0.1.0 基线） |
+| 反向验证 | 修复退回后断言必须变红 | **5/5 符合预期** |
 
 测试套件与实验室脚本依赖本机环境（jsdom、共享实验室），**不随本仓库发布**；仓库里的 CI 只做语法与清单一致性检查（`node scripts/check.mjs`）。截图见 [`screenshots/`](screenshots)。
 

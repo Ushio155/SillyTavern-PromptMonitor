@@ -569,6 +569,7 @@ button.pm-chip:hover {
 
 .pm-tools {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
     margin-bottom: 6px;
 }
