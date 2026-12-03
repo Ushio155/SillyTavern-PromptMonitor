@@ -19,6 +19,8 @@ import {
     diffMessages,
     diffLines,
     blockLabel,
+    blockShare,
+    summarizeBlockShares,
     ROLE_LABELS,
     typeLabel,
     characterLabel,
@@ -245,7 +247,7 @@ export function sortBlocksByTokens(blocks) {
         .map(item => item.block);
 }
 
-function renderBlockRow(block) {
+function renderBlockRow(block, totalTokens) {
     const label = blockLabel(block.identifier);
     const known = label !== block.identifier;
     const classes = ['pm-block'];
@@ -257,9 +259,44 @@ function renderBlockRow(block) {
             ${known && block.identifier ? muted(block.identifier) : ''}
             <span class="pm-role pm-role-${escapeHtml(block.role)}">${escapeHtml(roleLabel(block.role))}</span>
             <span class="pm-block-count">${tokensText(block.tokens)} · ${formatNumber(block.chars)} 字</span>
+            <span class="pm-block-share">${escapeHtml(formatShare(blockShare(block.tokens, totalTokens)))}</span>
         </summary>
         ${preBlock(block.text || '（空块）')}
     </details>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* 构成占比                                                            */
+/* ------------------------------------------------------------------ */
+
+/** 顶部汇总最多列几类；超出部分并成「其余 N 类」，免得 143 条历史把汇总撑爆。 */
+const MAX_SHARE_GROUPS = 6;
+
+/** 0..1 → '10.2%'。null（分母无效）→ '—'，0 → '0%'，非 0 的极小值 → '<0.1%'。 */
+export function formatShare(share) {
+    if (share == null || !Number.isFinite(share)) return '—';
+    if (share <= 0) return '0%';
+    const percent = Math.round(share * 1000) / 10;
+    if (percent >= 99.95) return '100%';
+    if (percent >= 0.1) return `${percent.toFixed(1)}%`;
+    return '<0.1%';
+}
+
+function renderSharesSummary(summary) {
+    if (!summary || summary.count === 0) return '';
+    const chips = summary.groups
+        .slice(0, MAX_SHARE_GROUPS)
+        .map(group => `<span class="pm-chip">${escapeHtml(group.label)} ${escapeHtml(formatShare(group.share))}</span>`);
+    const rest = summary.groups.slice(MAX_SHARE_GROUPS);
+    if (rest.length > 0) {
+        const restTokens = rest.reduce((acc, group) => acc + group.tokens, 0);
+        const restShare = summary.total > 0 ? restTokens / summary.total : null;
+        chips.push(`<span class="pm-chip">其余 ${rest.length} 类 ${escapeHtml(formatShare(restShare))}</span>`);
+    }
+    return `<div class="pm-shares">
+        <div class="pm-shares-head">合计 ${tokensText(summary.total)} · ${formatNumber(summary.count)} 块（同类合并后算占比，四舍五入到 0.1%）</div>
+        <div class="pm-chips">${chips.join('')}</div>
+    </div>`;
 }
 
 function renderBlocksPanel(record, active, order = 'source') {
@@ -282,9 +319,12 @@ function renderBlocksPanel(record, active, order = 'source') {
             ? '<div class="pm-hint">已按 token 从大到小排序，同 token 保持原顺序，空块在最后。</div>'
             : '';
 
-        const list = (sorted ? sortBlocksByTokens(blocks) : blocks).map(renderBlockRow).join('');
+        const summary = summarizeBlockShares(blocks, record.prompt?.blockTokens);
+        const list = (sorted ? sortBlocksByTokens(blocks) : blocks)
+            .map(block => renderBlockRow(block, summary.total))
+            .join('');
 
-        const inner = `${note}${sortHint}
+        const inner = `${note}${renderSharesSummary(summary)}${sortHint}
             <div class="pm-tools">
                 <button type="button" class="pm-linkbtn" data-pm="expand-all">展开全部</button>
                 <button type="button" class="pm-linkbtn" data-pm="collapse-all">收起全部</button>

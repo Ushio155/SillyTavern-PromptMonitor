@@ -1,6 +1,6 @@
 {
     "name": "sillytavern-prompt-monitor",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "private": true,
     "type": "module",
     "description": "SillyTavern 提示词监视器：把每一轮真正发给模型的提示词留下来",

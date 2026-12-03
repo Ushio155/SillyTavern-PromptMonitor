@@ -478,6 +478,49 @@ export function blockLabel(identifier) {
 }
 
 /* ------------------------------------------------------------------ */
+/* 分块占比                                                            */
+/* ------------------------------------------------------------------ */
+
+/** 单个块占「分块合计」的比例（0..1）；合计无效时返回 null，交给渲染层显示「—」。 */
+export function blockShare(tokens, totalTokens) {
+    const value = Number(tokens) || 0;
+    const total = Number(totalTokens) || 0;
+    if (total <= 0) return null;
+    return value / total;
+}
+
+/**
+ * 分块占比汇总：同类块按中文块名并成一组（chatHistory-0/1/2… 只算「对话历史」一组），
+ * 所以 143 条历史不会把顶部汇总撑成 143 行。
+ * 排序：token 多的在前，同 token 保持首次出现的顺序（稳定）。
+ *
+ * @param {object[]} blocks 已归一化的分块（带 identifier / tokens）
+ * @param {number} [totalTokens] 分母；缺省（或非正数）时用所有块 token 求和
+ * @returns {{total:number, count:number, groups:{label:string,tokens:number,count:number,share:number|null}[]}}
+ */
+export function summarizeBlockShares(blocks, totalTokens) {
+    const list = Array.isArray(blocks) ? blocks : [];
+    const sum = list.reduce((acc, block) => acc + (Number(block?.tokens) || 0), 0);
+    const given = Number(totalTokens);
+    const total = Number.isFinite(given) && given > 0 ? given : sum;
+
+    const groups = new Map();
+    for (const block of list) {
+        const label = blockLabel(block?.identifier);
+        const entry = groups.get(label) || { label, tokens: 0, count: 0, order: groups.size };
+        entry.tokens += Number(block?.tokens) || 0;
+        entry.count += 1;
+        groups.set(label, entry);
+    }
+
+    const sorted = [...groups.values()]
+        .sort((left, right) => (left.tokens === right.tokens ? left.order - right.order : right.tokens - left.tokens))
+        .map(({ order, ...group }) => ({ ...group, share: total > 0 ? group.tokens / total : null }));
+
+    return { total, count: list.length, groups: sorted };
+}
+
+/* ------------------------------------------------------------------ */
 /* 请求归属指纹                                                        */
 /* ------------------------------------------------------------------ */
 

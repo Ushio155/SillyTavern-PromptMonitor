@@ -560,6 +560,26 @@ button.pm-chip:hover {
     white-space: nowrap;
 }
 
+/* 行尾占比：和 token/字数 一样靠右，但用颜色区分，扫一眼就能看出谁最贵 */
+.pm-block-share {
+    font-size: 0.86em;
+    font-variant-numeric: tabular-nums;
+    color: #8cb8ff;
+    white-space: nowrap;
+}
+
+/* 构成页顶部：合计 + 按类占比 */
+.pm-shares {
+    margin: 0 0 10px;
+}
+
+.pm-shares-head {
+    font-size: 0.82em;
+    line-height: 1.5;
+    margin-bottom: 6px;
+    opacity: 0.85;
+}
+
 .pm-wi-keys {
     margin: 4px 0;
     font-size: 0.8em;

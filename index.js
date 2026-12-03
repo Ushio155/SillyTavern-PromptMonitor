@@ -42,7 +42,7 @@ import {
 } from './src/trace.js';
 import { renderList, renderDetail, renderEmpty } from './src/render.js';
 
-const VERSION = '0.1.1';
+const VERSION = '0.1.2';
 const PANEL_ID = 'pm_layer';
 const PENDING_TTL_MS = 30_000;
 const REPLY_TTL_MS = 180_000;
